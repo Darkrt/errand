@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-import rgcc.core.config as config
+from rgcc.core import config
 
 
 def test_secure_dump_writes_yaml_and_0600(tmp_path: Path):
@@ -25,7 +25,10 @@ def test_load_server_config_creates_default(tmp_path, monkeypatch):
     assert path.exists()
     if os.name != "nt":
         assert stat.S_IMODE(path.stat().st_mode) == 0o600
-    assert result["compilers"]["g++"]["platforms"]["win64"]["target"] == "x86_64-w64-mingw32"
+    assert (
+        result["compilers"]["g++"]["platforms"]["win64"]["target"]
+        == "x86_64-w64-mingw32"
+    )
 
 
 def test_load_server_config_reads_existing(tmp_path, monkeypatch):

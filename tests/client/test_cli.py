@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 import pytest
 from typer.testing import CliRunner
 
-import rgcc.client.cli as cli
+from rgcc.client import cli
 from rgcc.core.manifest import BuildManifest
 
 runner = CliRunner()
@@ -198,7 +198,9 @@ def test_print_result_success_and_failure(tmp_path):
 def test_cleanup_artifacts(tmp_path):
     (tmp_path / "compile.log").write_text("log")
     (tmp_path / "manifest_result.json").write_text("{}")
-    cli._cleanup_artifacts(tmp_path, BuildManifest(save_logs=False, save_manifest=False))
+    cli._cleanup_artifacts(
+        tmp_path, BuildManifest(save_logs=False, save_manifest=False)
+    )
     assert not (tmp_path / "compile.log").exists()
     assert not (tmp_path / "manifest_result.json").exists()
 
@@ -223,7 +225,9 @@ def test_verify_buildinfo_match_and_mismatch(tmp_path):
     binary.write_bytes(b"bin")
     good = hashlib.sha256(binary.read_bytes()).hexdigest()
     (tmp_path / "buildinfo.json").write_text(
-        json.dumps({"binary_hash": good, "compiler_version": "gcc", "standard": "c++23"})
+        json.dumps(
+            {"binary_hash": good, "compiler_version": "gcc", "standard": "c++23"}
+        )
     )
     cli._verify_buildinfo(tmp_path, "app")
     (tmp_path / "buildinfo.json").write_text(json.dumps({"binary_hash": "bad"}))
@@ -502,7 +506,9 @@ def test_compile_normal_flow_with_mocks(tmp_path, monkeypatch):
     fake_client.send_payload = Mock(return_value=b"encrypted")
     fake_client.decrypt_response = Mock(return_value=response_archive.read_bytes())
     monkeypatch.setattr(cli, "ApiClient", lambda *a, **k: fake_client)
-    monkeypatch.setattr(cli, "safe_extract", lambda tar, path: tar.extractall(path=path))
+    monkeypatch.setattr(
+        cli, "safe_extract", lambda tar, path: tar.extractall(path=path)
+    )
 
     # Bypass asyncio.run with an identity wrapper for async mocks.
     async def send(_):
@@ -513,5 +519,7 @@ def test_compile_normal_flow_with_mocks(tmp_path, monkeypatch):
 
     fake_client.send_payload = send
     fake_client.decrypt_response = decrypt
-    result = runner.invoke(cli.app, ["compile", str(main), "--no-logs", "--no-manifest"])
+    result = runner.invoke(
+        cli.app, ["compile", str(main), "--no-logs", "--no-manifest"]
+    )
     assert result.exit_code == 0, result.stdout

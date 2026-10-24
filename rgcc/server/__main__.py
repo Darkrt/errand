@@ -2,7 +2,6 @@ import logging
 import os
 import secrets
 from pathlib import Path
-from typing import Optional
 
 import psutil
 import typer
@@ -29,7 +28,7 @@ def _process_is_running(pid: int) -> bool:
         return False
 
 
-def _get_pid() -> Optional[int]:
+def _get_pid() -> int | None:
     if PID_FILE.exists():
         try:
             return int(PID_FILE.read_text())
@@ -46,7 +45,7 @@ def _version_callback(value: bool) -> None:
 
 @app.callback()
 def callback(
-    version: Optional[bool] = typer.Option(
+    version: bool | None = typer.Option(
         None,
         "--version",
         "-v",
@@ -56,26 +55,31 @@ def callback(
     ),
 ):
     """RGCC Build Server Control Panel."""
-    pass
 
 
 @app.command()
 def start(
-    host: Optional[str] = typer.Option(None, help="Override host from config"),
-    port: Optional[int] = typer.Option(None, help="Override port from config"),
-    reload: bool = typer.Option(False, "--reload", help="Enable auto-reload (development)"),
+    host: str | None = typer.Option(None, help="Override host from config"),
+    port: int | None = typer.Option(None, help="Override port from config"),
+    reload: bool = typer.Option(
+        False, "--reload", help="Enable auto-reload (development)"
+    ),
 ):
     """Start the build server daemon."""
     pid = _get_pid()
     if pid:
         if _process_is_running(pid):
-            console.print(f"[bold red]Error:[/bold red] Server is already running (PID: {pid})")
+            console.print(
+                f"[bold red]Error:[/bold red] Server is already running (PID: {pid})"
+            )
             raise typer.Exit(1)
             # Process doesn't exist, stale PID file
         PID_FILE.unlink(missing_ok=True)
 
     # Configure logging
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s"
+    )
 
     # Set fixed epoch for reproducible builds
     os.environ["SOURCE_DATE_EPOCH"] = "1778616000"
@@ -153,7 +157,9 @@ def stop():
         proc.kill()  # force kill
         console.print(f"[bold yellow]Force-killed[/bold yellow] server (PID: {pid})")
     except psutil.NoSuchProcess:
-        console.print(f"[bold yellow]Warning:[/bold yellow] Process {pid} already exited.")
+        console.print(
+            f"[bold yellow]Warning:[/bold yellow] Process {pid} already exited."
+        )
     finally:
         PID_FILE.unlink(missing_ok=True)
     # try:
@@ -171,7 +177,9 @@ def stop():
 
 @app.command()
 def token(
-    new: bool = typer.Option(False, "--new", help="Generate and save a fresh auth token"),
+    new: bool = typer.Option(
+        False, "--new", help="Generate and save a fresh auth token"
+    ),
 ):
     """View or regenerate the server authentication token."""
     cfg = load_server_config()
@@ -215,7 +223,11 @@ def stats():
     table.add_row("Version", f"[cyan]{__version__}[/cyan]")
     table.add_row(
         "Status",
-        ("[bold green]Running[/bold green]" if is_running else "[bold dim]Stopped[/bold dim]"),
+        (
+            "[bold green]Running[/bold green]"
+            if is_running
+            else "[bold dim]Stopped[/bold dim]"
+        ),
     )
     if is_running:
         table.add_row("PID", str(pid))

@@ -10,7 +10,9 @@ def test_c_compilation_command(tmp_path: Path):
     src = tmp_path / "main.c"
     out = tmp_path / "a.out"
     proc = Mock(returncode=0, stdout="ok", stderr="")
-    with patch("rgcc.server.compiler.fallback.subprocess.run", return_value=proc) as run:
+    with patch(
+        "rgcc.server.compiler.fallback.subprocess.run", return_value=proc
+    ) as run:
         result = run_fallback_compilation(src, out)
     run.assert_called_once_with(
         ["gcc", str(src), "-o", str(out)], capture_output=True, text=True, timeout=60
@@ -39,7 +41,9 @@ def test_unsupported_extension(tmp_path: Path):
 
 def test_subprocess_exception_returns_error_result(tmp_path: Path):
     src = tmp_path / "main.cpp"
-    with patch("rgcc.server.compiler.fallback.subprocess.run", side_effect=RuntimeError("boom")):
+    with patch(
+        "rgcc.server.compiler.fallback.subprocess.run", side_effect=RuntimeError("boom")
+    ):
         result = run_fallback_compilation(src, tmp_path / "a.out")
     assert result.returncode == -1
     assert "boom" in result.stderr

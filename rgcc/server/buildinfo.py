@@ -3,7 +3,7 @@ import os
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
 
 
 def get_file_hash(path: Path) -> str:
@@ -41,12 +41,12 @@ def get_compiler_version(compiler_exe: str) -> str:
 def generate(
     compiler: str,
     standard: str,
-    flags: List[str],
+    flags: list[str],
     platform_target: str,
     source_dir: Path,
     binary_path: Path,
-) -> Dict[str, Any]:
-    epoch = int(os.environ.get("SOURCE_DATE_EPOCH", 0))
+) -> dict[str, Any]:
+    epoch = int(os.environ.get("SOURCE_DATE_EPOCH", "0"))
     ts = (
         datetime.fromtimestamp(epoch, tz=timezone.utc)
         .isoformat(timespec="seconds")

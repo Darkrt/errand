@@ -8,7 +8,7 @@ import tarfile
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Annotated, Optional
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -44,7 +44,7 @@ def _version_callback(value: bool) -> None:
 @app.callback()  # type: ignore[untyped-decorator]
 def callback(
     version: Annotated[
-        Optional[bool],
+        bool | None,
         typer.Option(
             "--version",
             "-v",
@@ -150,7 +150,7 @@ def _resolve_project_root(entry_point: Path) -> Path:
     return cwd if entry_point.is_relative_to(cwd) else entry_point.parent
 
 
-def _load_manifest(path: Path) -> Optional[BuildManifest]:
+def _load_manifest(path: Path) -> BuildManifest | None:
     if not path.exists():
         return None
     console.print(f"Using existing manifest: [cyan]{path}[/cyan]")
@@ -165,11 +165,11 @@ def _apply_cli_overrides(
     manifest: BuildManifest,
     *,
     entry_point: Path,
-    platform: Optional[str],
-    target: Optional[str],
-    sysroot: Optional[str],
-    output: Optional[str],
-    standard: Optional[str],
+    platform: str | None,
+    target: str | None,
+    sysroot: str | None,
+    output: str | None,
+    standard: str | None,
     compile_only: bool,
     out_dir: Path,
     save_logs: bool,
@@ -210,9 +210,13 @@ def _apply_cli_overrides(
     manifest.output = _output_name(Path(manifest.output).stem, manifest.platform)
 
 
-def _run_interactive(manifest: BuildManifest, entry_point: Path, local_manifest_path: Path) -> None:
+def _run_interactive(
+    manifest: BuildManifest, entry_point: Path, local_manifest_path: Path
+) -> None:
     """Prompt the user to configure the manifest interactively."""
-    console.print("\n[bold yellow]--- Interactive Build Configuration ---[/bold yellow]")
+    console.print(
+        "\n[bold yellow]--- Interactive Build Configuration ---[/bold yellow]"
+    )
 
     # Apply smarter defaults if manifest uses generic values
     if manifest.compiler in ("g++", "gcc"):
@@ -230,8 +234,12 @@ def _run_interactive(manifest: BuildManifest, entry_point: Path, local_manifest_
     manifest.platform = typer.prompt("Target platform", default=manifest.platform)
     manifest.output = typer.prompt("Output binary name", default=manifest.output)
     manifest.out_dir = typer.prompt("Artifacts directory", default=manifest.out_dir)
-    manifest.save_logs = typer.confirm("Save compilation logs?", default=manifest.save_logs)
-    manifest.save_manifest = typer.confirm("Save result manifest?", default=manifest.save_manifest)
+    manifest.save_logs = typer.confirm(
+        "Save compilation logs?", default=manifest.save_logs
+    )
+    manifest.save_manifest = typer.confirm(
+        "Save result manifest?", default=manifest.save_manifest
+    )
 
     # Re-apply correct extension after user may have typed a new platform
     manifest.output = _output_name(Path(manifest.output).stem, manifest.platform)
@@ -247,7 +255,9 @@ def _run_interactive(manifest: BuildManifest, entry_point: Path, local_manifest_
     if typer.confirm("Save these settings to build.json for next time?"):
         try:
             manifest.save_config(local_manifest_path)
-            console.print(f"[bold green]Settings saved to {local_manifest_path}[/bold green]")
+            console.print(
+                f"[bold green]Settings saved to {local_manifest_path}[/bold green]"
+            )
         except Exception as e:
             console.print(f"[bold red]Failed to save build.json:[/bold red] {e}")
 
@@ -328,7 +338,9 @@ def _verify_buildinfo(out_dist: Path, binary_name: str) -> None:
     """Verify that the binary matches the buildinfo.json hash."""
     buildinfo_path = out_dist / "buildinfo.json"
     if not buildinfo_path.exists():
-        console.print("[yellow]Warning:[/yellow] buildinfo.json not found - build not verifiable")
+        console.print(
+            "[yellow]Warning:[/yellow] buildinfo.json not found - build not verifiable"
+        )
         return
 
     try:
@@ -364,39 +376,45 @@ def _verify_buildinfo(out_dist: Path, binary_name: str) -> None:
 # ─── Commands ──────────────────────────────────────────────────────────────────
 
 
-@app.command()  # type: ignore[untyped-decorator]
+@app.command()
 def compile(
-    entry_point: Path = typer.Argument(..., help="Main .c / .cpp file"),
-    output: Optional[str] = typer.Option(
+    # entry_point: Path = typer.Argument(..., help="Main .c / .cpp file"),
+    entry_point: Annotated[Path, typer.Argument(help="Main .c / .cpp file")],
+    output: str | None = typer.Option(
         None, "-o", "--output", help="Output filename (default: entry point stem)"
     ),
-    endpoint: Optional[str] = typer.Option(None, "--endpoint", help="API endpoint override"),
+    endpoint: str | None = typer.Option(
+        None, "--endpoint", help="API endpoint override"
+    ),
     dry_run: bool = typer.Option(False, "--dry-run", help="Don't transfer to server"),
-    compile_only: bool = typer.Option(False, "--compile-only", help="Compile only, don't link"),
-    standard: Optional[str] = typer.Option(
+    compile_only: bool = typer.Option(
+        False, "--compile-only", help="Compile only, don't link"
+    ),
+    standard: str | None = typer.Option(
         None,
         "--std",
         help="Language standard (auto-detected if omitted)",
         autocompletion=complete_standard,
     ),
-    platform: Optional[str] = typer.Option(
+    platform: str | None = typer.Option(
         None,
         "--platform",
         help="Target platform (linux, win64, darwin)",
         autocompletion=complete_platform,
     ),
-    target: Optional[str] = typer.Option(
+    target: str | None = typer.Option(
         None, "--target", help="Compilation target triple (e.g. aarch64-linux-gnu)"
     ),
-    sysroot: Optional[str] = typer.Option(
+    sysroot: str | None = typer.Option(
         None, "--sysroot", help="Path to remote sysroot (if required)"
     ),
     interactive: bool = typer.Option(
         False, "--interactive", "-i", help="Prompt for build settings before starting"
     ),
-    out_dir: Path = typer.Option(
-        Path("dist"), "-d", "--out-dir", help="Artifacts destination directory"
-    ),
+    out_dir: Annotated[
+        Path,
+        typer.Option("-d", "--out-dir", help="Artifacts destination directory"),
+    ] = Path("dist"),
     save_logs: bool = typer.Option(
         True, "--logs/--no-logs", help="Whether to save compilation logs"
     ),
@@ -479,7 +497,9 @@ def compile(
             archive_path = _build_archive(work_dir, all_sources, project_root, manifest)
 
             if dry_run:
-                console.print(f"[bold blue]Dry run complete.[/bold blue] Archive: {archive_path}")
+                console.print(
+                    f"[bold blue]Dry run complete.[/bold blue] Archive: {archive_path}"
+                )
                 return
 
             progress.add_task("Uploading and compiling...", total=None)
@@ -547,7 +567,9 @@ def compile(
                 progress.add_task("Uploading and compiling...", total=None)
                 response_encrypted = asyncio.run(api_client.send_payload(archive_path))
                 progress.add_task("Downloading artifacts...", total=None)
-                response_data = asyncio.run(api_client.decrypt_response(response_encrypted))
+                response_data = asyncio.run(
+                    api_client.decrypt_response(response_encrypted)
+                )
 
             result_archive_path = work_dir / "result.tar.gz"
             result_archive_path.write_bytes(response_data)
@@ -567,17 +589,19 @@ def compile(
 
 @app.command()  # type: ignore[untyped-decorator]
 def init(
-    entry_point: Path = typer.Argument(..., help="Main .c / .cpp file"),
-    output: Optional[str] = typer.Option(
+    entry_point: Annotated[Path, typer.Argument(help="Main .c / .cpp file")],
+    output: str | None = typer.Option(
         None, "-o", "--output", help="Output filename (default: entry point stem)"
     ),
-    standard: Optional[str] = typer.Option(None, "--std", help="Language standard"),
-    platform: Optional[str] = typer.Option(
+    standard: str | None = typer.Option(None, "--std", help="Language standard"),
+    platform: str | None = typer.Option(
         None,
         "--platform",
         help="Target platform (linux, win64, darwin). Defaults to current OS.",
     ),
-    out_dir: str = typer.Option("dist", "-d", "--out-dir", help="Default artifacts directory"),
+    out_dir: str = typer.Option(
+        "dist", "-d", "--out-dir", help="Default artifacts directory"
+    ),
 ) -> None:
     """Create a build.json file for this project."""
     if not entry_point.exists():
@@ -588,7 +612,9 @@ def init(
     project_root = _resolve_project_root(entry_point)
     manifest_path = project_root / "build.json"
 
-    if manifest_path.exists() and not typer.confirm("build.json already exists. Overwrite?"):
+    if manifest_path.exists() and not typer.confirm(
+        "build.json already exists. Overwrite?"
+    ):
         console.print("Cancelled.")
         return
 

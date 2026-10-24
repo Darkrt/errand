@@ -2,7 +2,7 @@ import time
 import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 
 @dataclass
@@ -60,7 +60,7 @@ class JobStore:
             self.jobs[job_id].manifest_result = manifest_result
             self.jobs[job_id].logs = logs
 
-    def get_job(self, job_id: str) -> Optional[JobInfo]:
+    def get_job(self, job_id: str) -> JobInfo | None:
         return self.jobs.get(job_id)
 
 

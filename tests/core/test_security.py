@@ -3,7 +3,7 @@ import tarfile
 
 import pytest
 
-import rgcc.core.security as security
+from rgcc.core import security
 
 
 @pytest.mark.parametrize(
@@ -90,24 +90,30 @@ def test_safe_extract_uses_data_filter_on_current_python(tmp_path, monkeypatch):
 
 def test_safe_extract_manual_branch_rejects_traversal(tmp_path, monkeypatch):
     monkeypatch.delattr(security.tarfile, "data_filter", raising=False)
-    with _make_tar([("../evil.txt", "x", "file")]) as tar:
-        with pytest.raises(PermissionError):
-            security.safe_extract(tar, tmp_path)
+    with (
+        _make_tar([("../evil.txt", "x", "file")]) as tar,
+        pytest.raises(PermissionError),
+    ):
+        security.safe_extract(tar, tmp_path)
     assert not (tmp_path.parent / "evil.txt").exists()
 
 
 def test_safe_extract_manual_branch_rejects_symlink(tmp_path, monkeypatch):
     monkeypatch.delattr(security.tarfile, "data_filter", raising=False)
-    with _make_tar([("link", "outside", "symlink")]) as tar:
-        with pytest.raises(PermissionError):
-            security.safe_extract(tar, tmp_path)
+    with (
+        _make_tar([("link", "outside", "symlink")]) as tar,
+        pytest.raises(PermissionError),
+    ):
+        security.safe_extract(tar, tmp_path)
 
 
 def test_safe_extract_manual_branch_rejects_hardlink(tmp_path, monkeypatch):
     monkeypatch.delattr(security.tarfile, "data_filter", raising=False)
-    with _make_tar([("link", "other", "hardlink")]) as tar:
-        with pytest.raises(PermissionError):
-            security.safe_extract(tar, tmp_path)
+    with (
+        _make_tar([("link", "other", "hardlink")]) as tar,
+        pytest.raises(PermissionError),
+    ):
+        security.safe_extract(tar, tmp_path)
 
 
 def test_filter_safe_flags_keeps_safe_flags():

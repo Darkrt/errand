@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
 
 from rgcc.core.checksum import get_sha256
 from rgcc.core.manifest import SOURCE_EXTENSIONS, BuildManifest
@@ -9,16 +8,16 @@ from rgcc.core.manifest import SOURCE_EXTENSIONS, BuildManifest
 def generate_build_manifest(
     entry_point: Path,
     project_root: Path,
-    sources: List[Path],
+    sources: list[Path],
     output: str = "main",
     language: str = "c++",
     standard: str = "c++17",
     compiler: str = "g++",
-    flags: Optional[List[str]] = None,
-    defines: Optional[List[str]] = None,
+    flags: list[str] | None = None,
+    defines: list[str] | None = None,
     platform: str = "linux",
-    target: Optional[str] = None,
-    sysroot: Optional[str] = None,
+    target: str | None = None,
+    sysroot: str | None = None,
     out_dir: str = "dist",
     save_logs: bool = True,
     save_manifest: bool = True,
@@ -34,7 +33,9 @@ def generate_build_manifest(
     if rel_entry not in rel_sources:
         rel_sources.append(rel_entry)
 
-    include_dirs = sorted({s.parent.relative_to(project_root).as_posix() for s in sources})
+    include_dirs = sorted(
+        {s.parent.relative_to(project_root).as_posix() for s in sources}
+    )
 
     return BuildManifest(
         language=language,

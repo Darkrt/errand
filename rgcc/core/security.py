@@ -1,7 +1,6 @@
 import logging
 import tarfile
 from pathlib import Path
-from typing import List
 
 logger = logging.getLogger("rgcc.security")
 
@@ -78,21 +77,23 @@ def safe_extract(tar: tarfile.TarFile, path: Path) -> None:
         for member in tar.getmembers():
             # Reject symlinks and hardlinks entirely
             if member.issym() or member.islnk():
-                raise PermissionError(f"Refusing symlink/hardlink in archive: {member.name}")
+                raise PermissionError(
+                    f"Refusing symlink/hardlink in archive: {member.name}"
+                )
             member_path = (path / member.name).resolve()
             if not member_path.is_relative_to(resolved_base):
                 raise PermissionError(f"Attempted Path Traversal: {member.name}")
             tar.extract(member, path=path)
 
 
-def filter_safe_flags(flags: List[str]) -> List[str]:
+def filter_safe_flags(flags: list[str]) -> list[str]:
     """Filter out dangerous flags from a list and log warnings.
 
     Performs pairwise scanning: if a dangerous flag takes a separate argument
     (e.g. ["-B", "/evil/path"]), both the flag and the following token are
     dropped to prevent the orphaned argument from reaching the compiler.
     """
-    safe_flags: List[str] = []
+    safe_flags: list[str] = []
     skip_next = False
 
     for i, flag in enumerate(flags):
@@ -106,7 +107,9 @@ def filter_safe_flags(flags: List[str]) -> List[str]:
             # If this flag takes a separate next-token argument and the value
             # is not inlined via "=", skip the next token too.
             flag_lower = flag.split("=")[0].lower().strip()
-            if "=" not in flag and any(flag_lower.startswith(d) for d in _DANGEROUS_FLAGS_WITH_ARG):
+            if "=" not in flag and any(
+                flag_lower.startswith(d) for d in _DANGEROUS_FLAGS_WITH_ARG
+            ):
                 skip_next = True
             continue
 

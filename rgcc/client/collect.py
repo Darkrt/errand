@@ -1,14 +1,13 @@
 import re
 from collections import deque
 from pathlib import Path
-from typing import List, Optional, Set
 
 
 def _resolve_single(
     file_path: Path,
     base_dir: Path,
-    extra_include_dirs: Optional[List[Path]] = None,
-) -> Set[Path]:
+    extra_include_dirs: list[Path] | None = None,
+) -> set[Path]:
     """Parse *file_path* and return the set of local #include paths it references."""
     if not file_path.exists():
         return set()
@@ -22,13 +21,13 @@ def _resolve_single(
     include_pattern = re.compile(r"#include\s+(?:\"([^\"]+)\"|<([^>]+)>)")
     matches = include_pattern.findall(content)
 
-    discovered: Set[Path] = set()
+    discovered: set[Path] = set()
     for quoted, angled in matches:
         match = quoted or angled
         if not match:
             continue
 
-        inc_path: Optional[Path] = None
+        inc_path: Path | None = None
 
         # 1. Relative to the current file
         candidate = (file_path.parent / match).resolve()
@@ -55,7 +54,7 @@ def _resolve_single(
 
         # Heuristic: if we found a local header, try to find its matching source file
         if inc_path.suffix.lower() in {".h", ".hpp", ".hh"}:
-            for src_ext in {".cpp", ".c", ".cc", ".cxx"}:
+            for src_ext in (".cpp", ".c", ".cc", ".cxx"):
                 src_path = inc_path.with_suffix(src_ext)
                 if src_path.exists() and src_path.is_relative_to(base_dir):
                     discovered.add(src_path)
@@ -66,9 +65,9 @@ def _resolve_single(
 def resolve_includes(
     file_path: Path,
     base_dir: Path,
-    processed_files: Set[Path],
-    extra_include_dirs: Optional[List[Path]] = None,
-) -> Set[Path]:
+    processed_files: set[Path],
+    extra_include_dirs: list[Path] | None = None,
+) -> set[Path]:
     """Iteratively resolve local #include dependencies using BFS.
 
     This avoids RecursionError on deeply nested include trees (issue #19).
@@ -95,8 +94,8 @@ def resolve_includes(
 def collect_sources(
     entry_file: Path,
     project_root: Path,
-    extra_include_dirs: Optional[List[Path]] = None,
-) -> List[Path]:
+    extra_include_dirs: list[Path] | None = None,
+) -> list[Path]:
     """Collect all sources and headers needed for compilation.
 
     Args:
