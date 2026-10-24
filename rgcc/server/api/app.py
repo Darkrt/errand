@@ -1,3 +1,4 @@
+import asyncio
 import hmac
 import json
 import logging
@@ -86,7 +87,9 @@ async def handshake(request: Request) -> Response:
         req = HandshakeRequest(**data)
     except (json.JSONDecodeError, TypeError) as e:
         logger.warning(f"Invalid handshake request: {e}")
-        return JSONResponse({"detail": "Invalid request body or missing fields"}, status_code=400)
+        return JSONResponse(
+            {"detail": "Invalid request body or missing fields"}, status_code=400
+        )
 
     priv, pub = generate_ec_keypair()
     aes_key = compute_shared_key(priv, req.public_key, AUTH_TOKEN)
@@ -140,8 +143,7 @@ async def compile(request: Request) -> Response:
     work_dir = Path(tempfile.mkdtemp(prefix="rgcc_server_"))
     try:
         archive_path = work_dir / "request.tar.gz"
-        with open(archive_path, "wb") as archive_file:
-            archive_file.write(decrypted_data)
+        await asyncio.to_thread(archive_path.write_bytes, decrypted_data)
 
         src_dir = work_dir / "src"
         src_dir.mkdir()
@@ -149,40 +151,54 @@ async def compile(request: Request) -> Response:
         with tarfile.open(archive_path, "r:gz") as tar:
             safe_extract(tar, src_dir)
 
-        src_files = []
-        for root, _, current_files in os.walk(src_dir):
-            for filename in current_files:
-                p = Path(root) / filename
-                src_files.append(p.as_posix())
+        # src_files = []
+        # for root, _, current_files in os.walk(src_dir):
+        #     for filename in current_files:
+        #         p = Path(root) / filename
+        #         src_files.append(p.as_posix())
 
         # 3. Load manifest
         manifest_path = src_dir / "build.json"
 
         if manifest_path.exists():
-            with open(manifest_path, "r", encoding="utf-8") as manifest_file:
-                manifest_dict = json.load(manifest_file)
-                manifest = BuildManifest.from_dict(manifest_dict)
+            manifest_text = await asyncio.to_thread(
+                manifest_path.read_text, encoding="utf-8"
+            )
+            manifest_dict = json.loads(manifest_text)
+            manifest = BuildManifest.from_dict(manifest_dict)
 
-                # Verify entry-point integrity before compilation
-                if manifest.checksum_sha256:
-                    entry_abs = src_dir / manifest.entry_point
-                    if not entry_abs.exists():
-                        return JSONResponse(
-                            {"detail": "Entry-point file not found"},
-                            status_code=400,
-                        )
-                    if not verify_checksum(entry_abs, manifest.checksum_sha256):
-                        return JSONResponse(
-                            {"detail": "Entry-point checksum mismatch"},
-                            status_code=400,
-                        )
+            # Verify entry-point integrity before compilation
+            if manifest.checksum_sha256:
+                entry_abs = src_dir / manifest.entry_point
+                if not entry_abs.exists():
+                    return JSONResponse(
+                        {"detail": "Entry-point file not found"},
+                        status_code=400,
+                    )
+                if not verify_checksum(entry_abs, manifest.checksum_sha256):
+                    return JSONResponse(
+                        {"detail": "Entry-point checksum mismatch"},
+                        status_code=400,
+                    )
 
-                comp_result = run_compilation(manifest, work_dir, config=CFG)
+            comp_result = await asyncio.to_thread(
+                run_compilation,
+                manifest,
+                work_dir,
+                config=CFG,
+            )
         else:
             sources = list(src_dir.glob("*.cpp")) or list(src_dir.glob("*.c"))
             if not sources:
-                return JSONResponse({"detail": "No source files found"}, status_code=400)
-            comp_result = run_fallback_compilation(sources[0], work_dir / "a.out")
+                shutil.rmtree(work_dir, ignore_errors=True)
+                return JSONResponse(
+                    {"detail": "No source files found"}, status_code=400
+                )
+            comp_result = await asyncio.to_thread(
+                run_fallback_compilation,
+                sources[0],
+                work_dir / "a.out",
+            )
 
         # 4. Update job store
         job_id = job_store.create_job()
@@ -202,15 +218,16 @@ async def compile(request: Request) -> Response:
         response_archive_path = work_dir / "response.tar.gz"
         with tarfile.open(response_archive_path, "w:gz") as tar:
             log_path = work_dir / "compile.log"
-            with open(log_path, "w", encoding="utf-8") as log_file:
-                log_file.write(comp_result.stdout)
-                log_file.write("\n--- stderr ---\n")
-                log_file.write(comp_result.stderr)
+            log_content = (
+                f"{comp_result.stdout}\n" "--- stderr ---\n" f"{comp_result.stderr}"
+            )
+            await asyncio.to_thread(log_path.write_text, log_content, encoding="utf-8")
             tar.add(log_path, arcname="compile.log")
 
             res_json_path = work_dir / "manifest_result.json"
-            with open(res_json_path, "w", encoding="utf-8") as res_file:
-                json.dump(manifest_res, res_file)
+            await asyncio.to_thread(
+                res_json_path.write_text, json.dumps(manifest_res), encoding="utf-8"
+            )
             tar.add(res_json_path, arcname="manifest_result.json")
 
             if comp_result.output_path and comp_result.output_path.exists():
@@ -222,7 +239,8 @@ async def compile(request: Request) -> Response:
                         info = make_buildinfo(
                             compiler=manifest.compiler,
                             standard=manifest.standard,
-                            flags=manifest.flags + get_repro_flags(src_dir, normalize=True),
+                            flags=manifest.flags
+                            + get_repro_flags(src_dir, normalize=True),
                             platform_target=manifest.platform,
                             source_dir=src_dir,
                             binary_path=comp_result.output_path,
@@ -234,8 +252,7 @@ async def compile(request: Request) -> Response:
                         logger.error(f"Failed to generate buildinfo: {e}")
 
         # 6. Encrypt Response
-        with open(response_archive_path, "rb") as response_file:
-            response_data = response_file.read()
+        response_data = await asyncio.to_thread(response_archive_path.read_bytes)
         encrypted_resp = encrypt_payload(response_data, encryption_key)
 
         return Response(

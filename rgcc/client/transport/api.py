@@ -1,6 +1,7 @@
+import asyncio
 import logging
 from pathlib import Path
-from typing import Optional, cast
+from typing import cast
 
 import httpx
 
@@ -17,12 +18,11 @@ logger = logging.getLogger("client.transport.api")
 class ApiClient:
     def __init__(self, endpoint: str, auth_token: str) -> None:
         # Allow user to specify just base url or /api/compile
-        if endpoint.endswith("/api/compile"):
-            endpoint = endpoint[: -len("/api/compile")]
+        endpoint = endpoint.removesuffix("/api/compile")
         self.endpoint: str = endpoint.rstrip("/")
         self.auth_token: str = auth_token
-        self.session_id: Optional[str] = None
-        self.encryption_key: Optional[str] = None
+        self.session_id: str | None = None
+        self.encryption_key: str | None = None
         if self.endpoint.startswith("http://"):
             logger.warning(
                 "Connecting over plain HTTP - the ECDH handshake is exposed to MITM. "
@@ -54,8 +54,7 @@ class ApiClient:
         """Encrypt and send the compilation archive."""
         if not self.encryption_key:
             await self.negotiate_key()
-        with open(archive_path, "rb") as f:
-            archive_data = f.read()
+        archive_data = await asyncio.to_thread(archive_path.read_bytes)
 
         # Encrypt the archive before sending
         try:
@@ -91,7 +90,9 @@ class ApiClient:
                     try:
                         current_key = self.encryption_key
                         if current_key is None:
-                            raise ValueError("No encryption key available for decryption")
+                            raise ValueError(
+                                "No encryption key available for decryption"
+                            )
                         decrypted_err = decrypt_payload(response.content, current_key)
                         detail = decrypted_err.decode("utf-8")
                     except Exception:
