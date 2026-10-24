@@ -5,7 +5,7 @@ import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any
 
 from rgcc.core.manifest import BuildManifest
 from rgcc.core.platforms import ALLOWED_COMPILERS, PLATFORM_MAP
@@ -43,7 +43,7 @@ class CompilationResult:
     stdout: str
     stderr: str
     duration: float
-    output_path: Optional[Path] = None
+    output_path: Path | None = None
 
 
 def get_repro_flags(src_dir: Path, normalize: bool = False) -> list[str]:
@@ -53,7 +53,9 @@ def get_repro_flags(src_dir: Path, normalize: bool = False) -> list[str]:
     normalize=False - for compiler (real path is important)."""
 
     prefix_map = (
-        "-ffile-prefix-map=<src>=." if normalize else f"-ffile-prefix-map={src_dir.as_posix()}=."
+        "-ffile-prefix-map=<src>=."
+        if normalize
+        else f"-ffile-prefix-map={src_dir.as_posix()}=."
     )
     return [prefix_map, "-Werror=date-time"]
 
@@ -63,8 +65,13 @@ def _build_command(
 ) -> list[str]:
     """Assemble the compiler command from manifest + server config."""
     compilers_cfg = config.get("compilers", {})
-    if manifest.compiler not in compilers_cfg and manifest.compiler not in ALLOWED_COMPILERS:
-        raise ValueError(f"Compiler '{manifest.compiler}' is not allowed on this server.")
+    if (
+        manifest.compiler not in compilers_cfg
+        and manifest.compiler not in ALLOWED_COMPILERS
+    ):
+        raise ValueError(
+            f"Compiler '{manifest.compiler}' is not allowed on this server."
+        )
 
     compiler_cfg = compilers_cfg.get(manifest.compiler, {})
     platform_cfg = compiler_cfg.get("platforms", {}).get(manifest.platform, {})
@@ -78,11 +85,10 @@ def _build_command(
 
     # Cross-compilation and Target flags
     final_target = manifest.target or platform_cfg.get("target")
-    if final_target:
+    if final_target and "clang" in compiler_exe.lower():
         # Clang supports -target, but GCC expects the target as part of the binary name
         # or doesn't use this flag at all. We only add it for Clang.
-        if "clang" in compiler_exe.lower():
-            cmd.extend(["-target", final_target])
+        cmd.extend(["-target", final_target])
 
     final_sysroot = manifest.sysroot or platform_cfg.get("sysroot")
     if final_sysroot:
@@ -162,7 +168,7 @@ def run_compilation(
     env = os.environ.copy()
     env["SOURCE_DATE_EPOCH"] = "1715544000"
 
-    start = time.time()
+    start = time.perf_counter()
     try:
         proc = subprocess.run(
             cmd,
@@ -171,18 +177,26 @@ def run_compilation(
             timeout=120,
             cwd=src_dir,
             env=env,
+            check=False,
         )
         return CompilationResult(
             returncode=proc.returncode,
             stdout=proc.stdout,
             stderr=proc.stderr,
-            duration=round(time.time() - start, 3),
+            duration=round(time.perf_counter() - start, 3),
             output_path=output_path if proc.returncode == 0 else None,
+        )
+    except OSError as e:
+        return CompilationResult(
+            returncode=-1,
+            stdout="",
+            stderr=str(e),
+            duration=round(time.perf_counter() - start, 3),
         )
     except Exception as e:
         return CompilationResult(
             returncode=-1,
             stdout="",
             stderr=str(e),
-            duration=round(time.time() - start, 3),
+            duration=round(time.perf_counter() - start, 3),
         )

@@ -10,7 +10,7 @@ logger = logging.getLogger("server.compiler.fallback")
 
 def run_fallback_compilation(src_path: Path, output_file: Path) -> CompilationResult:
     """Fallback compilation for single source file if no build.json is present."""
-    start_time = time.time()
+    start_time = time.perf_counter()
 
     if src_path.suffix == ".c":
         cmd = ["gcc", str(src_path), "-o", str(output_file)]
@@ -22,8 +22,10 @@ def run_fallback_compilation(src_path: Path, output_file: Path) -> CompilationRe
     logger.info("Running fallback: %s", " ".join(cmd))
 
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
-        duration = time.time() - start_time
+        proc = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=60, check=False
+        )
+        duration = time.perf_counter() - start_time
         return CompilationResult(
             returncode=proc.returncode,
             stdout=proc.stdout,
@@ -32,7 +34,7 @@ def run_fallback_compilation(src_path: Path, output_file: Path) -> CompilationRe
             output_path=output_file if proc.returncode == 0 else None,
         )
     except Exception as e:
-        duration = time.time() - start_time
+        duration = time.perf_counter() - start_time
         return CompilationResult(
             returncode=-1, stdout="", stderr=str(e), duration=round(duration, 3)
         )
