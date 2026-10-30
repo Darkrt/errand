@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 from pathlib import Path
 
-from rgcc.core.checksum import get_sha256
-from rgcc.core.manifest import SOURCE_EXTENSIONS, BuildManifest
+from errand.core.checksum import get_sha256
+from errand.core.manifest import SOURCE_EXTENSIONS, BuildManifest
 
 
 def generate_build_manifest(

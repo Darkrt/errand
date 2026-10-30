@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from rgcc.core.checksum import get_sha256, verify_checksum
+from errand.core.checksum import get_sha256, verify_checksum
 
 
 def test_compute_sha256(tmp_path: Path):

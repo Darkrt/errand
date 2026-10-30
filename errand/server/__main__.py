@@ -6,17 +6,16 @@ from pathlib import Path
 import psutil
 import typer
 import uvicorn
+from errand import __version__
+from errand.core.config import SERVER_CONFIG_PATH, _secure_dump, load_server_config
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from rgcc import __version__
-from rgcc.core.config import SERVER_CONFIG_PATH, _secure_dump, load_server_config
-
-app = typer.Typer(name="rgccd", help="RGCC Build Server Control Panel")
+app = typer.Typer(name="errandd", help="Errand Server Control Panel")
 console = Console()
 
-PID_FILE = Path.cwd() / "rgccd.pid"
+PID_FILE = Path.cwd() / "errandd.pid"
 
 
 def _process_is_running(pid: int) -> bool:
@@ -39,7 +38,7 @@ def _get_pid() -> int | None:
 
 def _version_callback(value: bool) -> None:
     if value:
-        console.print(f"rgccd [cyan]v{__version__}[/cyan]")
+        console.print(f"errandd [cyan]v{__version__}[/cyan]")
         raise typer.Exit()
 
 
@@ -54,7 +53,7 @@ def callback(
         is_eager=True,
     ),
 ):
-    """RGCC Build Server Control Panel."""
+    """Errand Build Server Control Panel."""
 
 
 @app.command()
@@ -110,7 +109,7 @@ def start(
     PID_FILE.write_text(str(os.getpid()))
     console.print(
         Panel(
-            f"[bold cyan]RGCC Server v{__version__}[/bold cyan]\n"
+            f"[bold cyan]Errand Server v{__version__}[/bold cyan]\n"
             f"Endpoint: {final_host}:{final_port}\n"
             f"[dim]Logging enabled (Standard Output)[/dim]",
             title="Server Startup",
@@ -120,7 +119,7 @@ def start(
 
     try:
         uvicorn.run(
-            "rgcc.server.api.app:app",
+            "errand.server.api.app:app",
             host=final_host,
             port=final_port,
             reload=reload,
@@ -137,7 +136,7 @@ def stop():
     pid = _get_pid()
     if not pid:
         console.print(
-            "[bold yellow]Warning:[/bold yellow] No running server found (missing rgccd.pid)."
+            "[bold yellow]Warning:[/bold yellow] No running server found (missing errandd.pid)."
         )
         return
 
@@ -196,7 +195,7 @@ def token(
         console.print(
             Panel(
                 f"[bold yellow]{new_token}[/bold yellow]",
-                title="RGCC Auth Token",
+                title="Errand Auth Token",
                 expand=False,
             )
         )
@@ -206,7 +205,7 @@ def token(
         console.print(
             Panel(
                 f"[bold yellow]{current_token}[/bold yellow]",
-                title="RGCC Auth Token",
+                title="Errand Auth Token",
                 expand=False,
             )
         )
@@ -219,7 +218,7 @@ def stats():
     pid = _get_pid()
     is_running = bool(pid and _process_is_running(pid))
 
-    table = Table(title="RGCC Server Status", show_header=False, expand=False)
+    table = Table(title="Errand Server Status", show_header=False, expand=False)
     table.add_row("Version", f"[cyan]{__version__}[/cyan]")
     table.add_row(
         "Status",
@@ -239,7 +238,8 @@ def stats():
 
 
 def main():
-    """Entry point for the rgccd command."""
+    """Entry point for the errandd command."""
+
     app()
 
 

@@ -198,8 +198,8 @@ RELEASE.md
 build.json
 code_review.md
 server.log
-rgcc.yaml
-rgccd.yaml
+errand.yaml
+errandd.yaml
 logs_*
 clean.py
 TODO.md

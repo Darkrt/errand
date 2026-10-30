@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from rgcc.core.manifest import BuildManifest
+from errand.core.manifest import BuildManifest
 
 
 def test_defaults_are_valid():

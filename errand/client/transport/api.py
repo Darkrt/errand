@@ -4,8 +4,7 @@ from pathlib import Path
 from typing import cast
 
 import httpx
-
-from rgcc.core.crypto import (
+from errand.core.crypto import (
     compute_shared_key,
     decrypt_payload,
     encrypt_payload,

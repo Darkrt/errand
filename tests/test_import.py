@@ -14,15 +14,15 @@ def run_isolated(code: str) -> subprocess.CompletedProcess[str]:
 def test_client_is_lazy():
     result = run_isolated("""
 import sys
-import rgcc
+import errand
 
-assert "rgcc.server" not in sys.modules
+assert "errand.server" not in sys.modules
 assert "starlette" not in sys.modules
 
-import rgcc.client
+import errand.client
 
-assert "rgcc.client" in sys.modules
-assert "rgcc.server" not in sys.modules
+assert "errand.client" in sys.modules
+assert "errand.server" not in sys.modules
 """)
 
     assert result.returncode == 0, result.stderr
@@ -31,15 +31,15 @@ assert "rgcc.server" not in sys.modules
 def test_server_is_lazy():
     result = run_isolated("""
 import sys
-import rgcc
+import errand
 
-assert "rgcc.client" not in sys.modules
+assert "errand.client" not in sys.modules
 assert "rich" not in sys.modules
 
-import rgcc.server
+import errand.server
 
-assert "rgcc.server" in sys.modules
-assert "rgcc.client" not in sys.modules
+assert "errand.server" in sys.modules
+assert "errand.client" not in sys.modules
 """)
 
     assert result.returncode == 0, result.stderr
@@ -48,7 +48,7 @@ assert "rgcc.client" not in sys.modules
 def test_core_imports():
     """Verify that core shared modules can be imported."""
     print("Testing core imports...")
-    from rgcc.core import checksum, config, crypto, manifest, platforms
+    from errand.core import checksum, config, crypto, manifest, platforms
 
     assert checksum
     assert config

@@ -1,1 +1,1 @@
-"""Tests for rgcc."""
+"""Tests for errand."""

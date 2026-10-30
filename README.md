@@ -1,9 +1,11 @@
-# RGCC - Remote GCC
+# Errand
+
+**Build elsewhere.**
 
 ```sh
 ┌────────────────────────────────────────┐
-│ $ rgcc compile main.cpp                │
-│ Remote Compiler: Preparing main.cpp... │
+│ $ errand compile main.cpp              │
+│ Errand: Preparing main.cpp...          │
 │ Uploading and compiling...             │
 │                                        │
 │ Compilation successful!                │
@@ -12,26 +14,46 @@
 └────────────────────────────────────────┘
 ```
 
-Offload C/C++ builds from a resource-constrained device to a real machine. Encrypted end-to-end, single binary on each side, no daemon babysitting required.
+Run builds on another machine without moving your development environment there. Errand transfers the source tree and build manifest to a configured build server, executes the build remotely, and brings the resulting artifacts back.
+
+No manual SSH sessions, file synchronization, or remote development environment required.
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Issues](https://img.shields.io/github/issues/whaiman/remote-compiler)](https://github.com/whaiman/remote-compiler/issues)
-[![Last Commit](https://img.shields.io/github/last-commit/whaiman/remote-compiler)](https://github.com/whaiman/remote-compiler/commits/main)
-[![Stars](https://img.shields.io/github/stars/whaiman/remote-compiler?style=social)](https://github.com/whaiman/remote-compiler/stargazers)
+[![Issues](https://img.shields.io/github/issues/whaiman/errand)](https://github.com/whaiman/errand/issues)
+[![Last Commit](https://img.shields.io/github/last-commit/whaiman/errand)](https://github.com/whaiman/errand/commits/main)
+[![Stars](https://img.shields.io/github/stars/whaiman/errand?style=social)](https://github.com/whaiman/errand/stargazers)
 
 ---
 
 ## Why this exists
 
-Compiling C++ on a phone in Termux works, technically - until you hit a template-heavy header, `-O2` on a 2000-line file, and your battery drops 4% waiting for `g++`. RGCC started as a way to point `rgcc compile main.cpp` at a spare machine on the network and get a binary back a few seconds later, without setting up SSH, rsync, or a full remote dev environment.
+Sometimes you need to build on a machine with a different toolchain, a different target environment, or simply more resources available - without moving your development workflow there.
 
-It grew from there into a general-purpose remote compiler: manifest-driven builds, cross-compilation, reproducibility checks. But the core use case is still the original one - a thin client on a weak device, a build server on a strong one.
+Without a dedicated solution, this often means setting up SSH access, transferring files manually, and maintaining a remote build environment. Errand takes a narrower approach: hand off the build, let another machine execute it, and bring the resulting artifacts back.
+
+What started as a simple remote compilation tool has grown into a manifest-driven build client and server, with cross-compilation support, encrypted payload transport, and reproducibility checks.
+
+---
+
+## Why Errand?
+
+The name comes from Old English ǣrende, meaning a message, mission, or commission entrusted to a messenger.
+
+Over time, the word evolved from describing formal missions and messages into its familiar everyday meaning: a small task carried out on someone else's behalf.
+
+We chose it because of the way the tool works.
+
+You hand off a build. Another machine carries it out. The result comes back to you.
+
+An errand is not merely sending something away. It is entrusting a task to be completed and expecting something in return. That round-trip is the metaphor behind the name.
+
+The client is errand. The machine carrying out the commission runs errandd.
 
 ---
 
 ## Key Features
 
-- **Unified package** - one `pip install` gives you both `rgcc` (client) and `rgccd` (server).
+- **Unified package** - one `pip install` gives you both `errand` (client) and `errandd` (server).
 - **Manifest-driven builds** - full control over standard, defines, flags, and link targets via `build.json`.
 - **Cross-compilation** - `--target` triples and `--sysroot` overrides for Linux/Windows/macOS targets.
 - **Encrypted transport** - ECDH key exchange + AES-256-GCM for the payload (see [Security Model](#security-model) for what this does and doesn't protect against).
@@ -42,7 +64,7 @@ It grew from there into a general-purpose remote compiler: manifest-driven build
 
 ## How it works
 
-1. `rgcc compile main.cpp` collects the source tree, generates a build manifest, and packs it into a tarball.
+1. `errand compile main.cpp` collects the source tree, generates a build manifest, and packs it into a tarball.
 2. The client performs an ECDH handshake with the server (authenticated by a shared `auth_token`), deriving a session key.
 3. The tarball is encrypted (AES-256-GCM) and uploaded.
 4. The server validates the manifest, filters compiler/linker flags against a safety allowlist, and runs the actual compiler in a subprocess (no shell).
@@ -70,15 +92,15 @@ Read this before exposing the server beyond `localhost`.
 
 **Practical guidance:**
 
-| Deployment                             | Recommendation                                                                                                                           |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Same machine / `127.0.0.1` only        | Fine as-is.                                                                                                                              |
-| Same trusted LAN (phone + home server) | Acceptable for most people. If your Wi-Fi isn't trusted, tunnel it (see below).                                                          |
-| Different networks / over the internet | **Do not expose port 4444 directly.** Put it behind a TLS reverse proxy (Caddy, nginx) or a VPN/tunnel (WireGuard, Tailscale, `ssh -L`). |
+| Deployment                               | Recommendation                                                                                                                           |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Same machine / `127.0.0.1` only          | Fine as-is.                                                                                                                              |
+| Same trusted LAN (client + build server) | Acceptable for most people. If your Wi-Fi isn't trusted, tunnel it (see below).                                                          |
+| Different networks / over the internet   | **Do not expose port 4444 directly.** Put it behind a TLS reverse proxy (Caddy, nginx) or a VPN/tunnel (WireGuard, Tailscale, `ssh -L`). |
 
 Additional hardening:
 
-- `rgccd.yaml` and `rgcc.yaml` contain the auth token in plaintext - the tool sets `chmod 600` on them automatically, but double-check on shared systems.
+- `errandd.yaml` and `errand.yaml` contain the auth token in plaintext - the tool sets `chmod 600` on them automatically, but double-check on shared systems.
 - Run the server container as a non-root user (the provided `Dockerfile.server` already does this) and drop capabilities: see the [Docker](#docker) section.
 - This project has not undergone a formal third-party security audit. Treat it as solid for personal/trusted-network use, and apply the guidance above before anything more exposed.
 
@@ -86,37 +108,37 @@ Additional hardening:
 
 ## Installation
 
-RGCC runs on Linux, macOS, and Windows. Both entry points - `rgcc` (client) and `rgccd` (server) - ship as a single Python package. Install it with an isolated-environment tool such as `pipx` or `uv`; a plain `pip install` into the system interpreter is not a supported path: on PEP 668 systems (Arch, Debian 12+, Fedora, Homebrew's Python) pip refuses outright, and everywhere else it scatters the package and its dependencies across the global environment.
+Errand runs on Linux, macOS, and Windows. Both entry points - `errand` (client) and `errandd` (server) - ship as a single Python package. Install it with an isolated-environment tool such as `pipx` or `uv`; a plain `pip install` into the system interpreter is not a supported path: on PEP 668 systems (Arch, Debian 12+, Fedora, Homebrew's Python) pip refuses outright, and everywhere else it scatters the package and its dependencies across the global environment.
 
 ### Option 1: pipx
 
 ```bash
-pipx install "remote-compiler @ git+https://github.com/whaiman/remote-compiler.git"
+pipx install "errande @ git+https://github.com/whaiman/errand.git"
 ```
 
 Don't have pipx yet?
 
-| OS | Command |
-| --- | --- |
-| Arch | `sudo pacman -S pipx` |
-| Debian/Ubuntu | `sudo apt install pipx` |
-| Fedora | `sudo dnf install pipx` |
-| macOS | `brew install pipx` |
-| Windows | `py -m pip install --user pipx` (or `scoop` / `choco`) |
+| OS                 | Command                                                                   |
+| ------------------ | ------------------------------------------------------------------------- |
+| Arch               | `sudo pacman -S pipx`                                                     |
+| Debian/Ubuntu      | `sudo apt install pipx`                                                   |
+| Fedora             | `sudo dnf install pipx`                                                   |
+| macOS              | `brew install pipx`                                                       |
+| Windows            | `py -m pip install --user pipx` (or `scoop` / `choco`)                    |
 | Any OS with Python | `python -m pip install --user pipx` (fallback if none of the above apply) |
 
 ### Option 2: uv
 
 ```bash
-uv tool install "remote-compiler @ git+https://github.com/whaiman/remote-compiler.git"
+uv tool install "errande @ git+https://github.com/whaiman/errand.git"
 ```
 
 Don't have uv yet?
 
-| OS | Command |
-| --- | --- |
-| Arch | `sudo pacman -S uv` |
-| macOS | `brew install uv` |
+| OS      | Command                               |
+| ------- | ------------------------------------- |
+| Arch    | `sudo pacman -S uv`                   |
+| macOS   | `brew install uv`                     |
 | Windows | `winget install --id=astral-sh.uv -e` |
 
 Or the standalone installers, no package manager needed:
@@ -138,33 +160,33 @@ powershell -ExecutionPolicy ByPass -c "irm <https://astral.sh/uv/install.ps1> | 
 `uvx` executes the tool straight from cache, no install step:
 
 ```bash
-uvx --from "remote-compiler @ git+https://github.com/whaiman/remote-compiler.git" rgcc --help
+uvx --from "errande @ git+https://github.com/whaiman/errand.git" errand --help
 ```
 
 ### Updating and removing
 
 ```bash
 # pipx
-pipx reinstall remote-compiler     # always fetches the latest commit
-pipx uninstall remote-compiler
+pipx reinstall errande     # always fetches the latest commit
+pipx uninstall errande
 
 # uv
-uv tool upgrade remote-compiler    # add --reinstall to force the latest commit
-uv tool uninstall remote-compiler
+uv tool upgrade errande    # add --reinstall to force the latest commit
+uv tool uninstall errande
 ```
 
 **Notes:**
 
-- `pipx` and `uv` put `rgcc` and `rgccd` on your PATH (`~/.local/bin` on Linux/macOS, `%USERPROFILE%\.local\bin` on Windows). If the commands are not found, run `pipx ensurepath` or `uv tool update-shell` and restart the terminal.
-- The machine running `rgccd` needs a compiler toolchain; a client-only device does not:
+- `pipx` and `uv` put `errand` and `errandd` on your PATH (`~/.local/bin` on Linux/macOS, `%USERPROFILE%\.local\bin` on Windows). If the commands are not found, run `pipx ensurepath` or `uv tool update-shell` and restart the terminal.
+- The machine running `errandd` needs a compiler toolchain; a client-only device does not:
   - Linux: `sudo pacman -S gcc` / `sudo apt install build-essential` / `sudo dnf install gcc-c++`
   - macOS: `xcode-select --install` (Apple clang) or `brew install gcc`
   - Windows: MinGW-w64 via MSYS2, or `winget install LLVM.LLVM`
-- Server-only machine? The Docker image ships `rgccd` with GCC, Clang, and MinGW preinstalled - the client still has to be installed on the device you compile from.
-- Termux (the phone-client case): Termux's Python isn't externally managed, so `pkg install python && pip install "remote-compiler @ git+https://github.com/whaiman/remote-compiler.git"` is the normal install path there.
+- Server-only machine? The Docker image ships `errandd` with GCC, Clang, and MinGW preinstalled - the client still has to be installed on the device you compile from.
+- Termux (the phone-client case): Termux's Python isn't externally managed, so `pkg install python && pip install "errande @ git+https://github.com/whaiman/errand.git"` is the normal install path there.
 - Not yet packaged for distro repositories (AUR, nixpkgs, Homebrew) - if you package it, a README PR is welcome.
 
-To work on RGCC itself, see [Development](#development).
+To work on Errand itself, see [Development](#development).
 
 ---
 
@@ -175,10 +197,10 @@ To work on RGCC itself, see [Development](#development).
 On the machine that will do the compiling, make sure `gcc`, `g++`, or `clang` is installed, then:
 
 ```bash
-rgccd
+errandd
 ```
 
-On first run this generates `rgccd.yaml` with a random auth token (`chmod 600` applied automatically):
+On first run this generates `errandd.yaml` with a random auth token (`chmod 600` applied automatically):
 
 ```yaml
 server:
@@ -190,25 +212,25 @@ server:
 Override host/port if needed:
 
 ```bash
-rgccd --host 127.0.0.1 --port 5000   # loopback only, no warning
-rgccd --reload                        # dev mode, auto-restart
+errandd --host 127.0.0.1 --port 5000   # loopback only, no warning
+errandd --reload                        # dev mode, auto-restart
 ```
 
-> If you bind to anything other than `127.0.0.1`/`localhost`, `rgccd` prints a warning reminding you that the handshake isn't TLS-authenticated. See [Security Model](#security-model).
+> If you bind to anything other than `127.0.0.1`/`localhost`, `errandd` prints a warning reminding you that the handshake isn't TLS-authenticated. See [Security Model](#security-model).
 
 ### 2. Client
 
-On the device you're compiling from (phone, laptop, whatever):
+On the machine where you want to initiate builds:
 
 ```yaml
-# rgcc.yaml
+# errand.yaml
 client:
   endpoint: http://<server-ip>:4444
-  auth_token: <paste-from-rgccd.yaml>
+  auth_token: <paste-from-errandd.yaml>
 ```
 
 ```bash
-rgcc compile main.cpp
+errand compile main.cpp
 ```
 
 Your binary lands in `./dist/`.
@@ -219,31 +241,31 @@ Your binary lands in `./dist/`.
 
 ```bash
 # Basic compile, platform/standard auto-detected
-rgcc compile main.cpp
+errand compile main.cpp
 
 # Custom output name and standard
-rgcc compile main.cpp -o my_app --std c++20
+errand compile main.cpp -o my_app --std c++20
 
 # Cross-compile linux -> windows
-rgcc compile main.cpp --target x86_64-w64-mingw32
+errand compile main.cpp --target x86_64-w64-mingw32
 
 # Custom sysroot for less common targets
-rgcc compile main.cpp --target aarch64-linux-gnu --sysroot /usr/aarch64-linux-gnu
+errand compile main.cpp --target aarch64-linux-gnu --sysroot /usr/aarch64-linux-gnu
 
 # Compile only, don't link
-rgcc compile main.cpp --compile-only
+errand compile main.cpp --compile-only
 
 # Pack and inspect the payload locally without sending it
-rgcc compile main.cpp --dry-run
+errand compile main.cpp --dry-run
 
 # Two independent remote builds, diff the output hash
-rgcc compile main.cpp --verify-reproducible
+errand compile main.cpp --verify-reproducible
 
 # Interactive setup, saved to build.json
-rgcc compile main.cpp -i
+errand compile main.cpp -i
 ```
 
-`build.json` (created via `rgcc init` or `-i`) persists your build configuration:
+`build.json` (created via `errand init` or `-i`) persists your build configuration:
 
 ```json
 {
@@ -268,7 +290,7 @@ make docker-build
 
 # Create your server config first (see Quickstart), then:
 docker run -d \
-  --name rgcc-server \
+  --name errand-server \
   --read-only \
   --tmpfs /tmp \
   --cap-drop=ALL \
@@ -277,8 +299,8 @@ docker run -d \
   --memory 2g \
   --cpus 2 \
   -p 127.0.0.1:4444:4444 \
-  -v "$(pwd)/rgccd.yaml:/app/rgccd.yaml:ro" \
-  rgcc-server:latest
+  -v "$(pwd)/errandd.yaml:/app/errandd.yaml:ro" \
+  errand-server:latest
 ```
 
 Note the `-p 127.0.0.1:4444:4444` - this publishes the port on loopback only. Put a TLS reverse proxy in front if you need to reach it from elsewhere (see [Security Model](#security-model)).
@@ -290,8 +312,8 @@ To publish images to a registry (GHCR, Docker Hub, etc.), set up CI for it - thi
 ## Development
 
 ```bash
-git clone https://github.com/whaiman/remote-compiler.git
-cd remote-compiler
+git clone https://github.com/whaiman/errand.git
+cd errand
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
@@ -318,15 +340,15 @@ make format             ruff format + fix
 make clean               Remove build artifacts and caches
 ```
 
-`uv sync --extra dev` reads `pyproject.toml`, creates `.venv` if it doesn't exist yet, and installs the project in editable mode together with `[project.optional-dependencies].dev` - the same PEP-668-safe approach as the install options above, so there's nothing extra to remember between "using RGCC" and "hacking on RGCC".
+`uv sync --extra dev` reads `pyproject.toml`, creates `.venv` if it doesn't exist yet, and installs the project in editable mode together with `[project.optional-dependencies].dev` - the same PEP-668-safe approach as the install options above, so there's nothing extra to remember between "using Errand" and "hacking on Errand".
 
 Don't have `uv`? See [Option 2](#option-2-uv) above.
 
 ### Repository structure
 
 ```text
-remote-compiler/
-├── rgcc/
+errand/
+├── errand/
 │   ├── core/       # crypto, config, manifest, checksum
 │   ├── client/     # CLI, source collection, transport
 │   └── server/     # HTTP daemon, compiler runner, job store
@@ -338,7 +360,7 @@ remote-compiler/
 
 ## Contributing
 
-PRs welcome. For anything touching `rgcc/core/security.py`, `rgcc/server/compiler/runner.py`, or the crypto/auth path, please open an issue first to discuss before submitting - that's the code where a mistake actually matters.
+PRs welcome. For anything touching `errand/core/security.py`, `errand/server/compiler/runner.py`, or the crypto/auth path, please open an issue first to discuss before submitting - that's the code where a mistake actually matters.
 
 1. Fork the repo
 2. `git checkout -b feature/your-thing`

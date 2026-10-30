@@ -12,30 +12,29 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from starlette.applications import Starlette
-from starlette.background import BackgroundTask
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
-
-from rgcc.core.checksum import verify_checksum
-from rgcc.core.config import load_server_config
-from rgcc.core.crypto import (
+from errand.core.checksum import verify_checksum
+from errand.core.config import load_server_config
+from errand.core.crypto import (
     compute_shared_key,
     decrypt_payload,
     derive_key,
     encrypt_payload,
     generate_ec_keypair,
 )
-from rgcc.core.manifest import BuildManifest
-from rgcc.core.security import safe_extract
-from rgcc.server.buildinfo import generate as make_buildinfo
-from rgcc.server.compiler.fallback import run_fallback_compilation
-from rgcc.server.compiler.runner import get_repro_flags, run_compilation
-from rgcc.server.jobs.store import job_store
+from errand.core.manifest import BuildManifest
+from errand.core.security import safe_extract
+from errand.server.buildinfo import generate as make_buildinfo
+from errand.server.compiler.fallback import run_fallback_compilation
+from errand.server.compiler.runner import get_repro_flags, run_compilation
+from errand.server.jobs.store import job_store
+from starlette.applications import Starlette
+from starlette.background import BackgroundTask
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
 
 # 1. Initialize App and Logger first so we can use them
-logger = logging.getLogger("rgcc")
+logger = logging.getLogger("errand")
 
 # 2. Load configuration
 CFG = load_server_config()
@@ -140,7 +139,7 @@ async def compile(request: Request) -> Response:
         return JSONResponse({"detail": "Failed to decrypt payload"}, status_code=400)
 
     # 2. Extract archive
-    work_dir = Path(tempfile.mkdtemp(prefix="rgcc_server_"))
+    work_dir = Path(tempfile.mkdtemp(prefix="errand_server_"))
     try:
         archive_path = work_dir / "request.tar.gz"
         await asyncio.to_thread(archive_path.write_bytes, decrypted_data)

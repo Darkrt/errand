@@ -1,7 +1,7 @@
 [project]
-name = "remote-compiler"
+name = "errande"
 version = "1.2.2"
-description = "Remote GCC System"
+description = "Build anywhere"
 authors = [{name = "whaiman"}]
 dependencies = [
     "cryptography>=44.0.0",
@@ -18,8 +18,8 @@ license = {text = "AGPL-3.0"}
 requires-python = ">=3.10"
 
 [project.scripts]
-rgcc = "rgcc.client.cli:app"
-rgccd = "rgcc.server.__main__:main"
+errand = "errand.client.cli:app"
+errandd = "errand.server.__main__:main"
 
 [project.optional-dependencies]
 dev = [
@@ -32,7 +32,7 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where   = ["."]
-include = ["rgcc", "rgcc.*"]
+include = ["errand", "errand.*"]
 
 [tool.mypy]
 ignore_missing_imports = true
@@ -47,7 +47,7 @@ target-version = "py310"
 line-length = 100
 
 [tool.coverage.run]
-source = ["rgcc"]
+source = ["errand"]
 branch = true
 
 [tool.coverage.report]

@@ -53,7 +53,7 @@ def generate(
         .replace("+00:00", "Z")
     )
     return {
-        "schema": "rgcc-buildinfo/1",
+        "schema": "errand-buildinfo/1",
         "source_hash": get_source_hash(source_dir),
         "binary_hash": get_file_hash(binary_path),
         "compiler": compiler,

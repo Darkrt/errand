@@ -3,8 +3,7 @@ import stat
 from pathlib import Path
 
 import yaml
-
-from rgcc.core import config
+from errand.core import config
 
 
 def test_secure_dump_writes_yaml_and_0600(tmp_path: Path):
@@ -16,7 +15,7 @@ def test_secure_dump_writes_yaml_and_0600(tmp_path: Path):
 
 
 def test_load_server_config_creates_default(tmp_path, monkeypatch):
-    path = tmp_path / "nested" / "rgccd.yaml"
+    path = tmp_path / "nested" / "errandd.yaml"
     monkeypatch.setattr(config, "SERVER_CONFIG_PATH", path)
     monkeypatch.setattr(config.secrets, "token_urlsafe", lambda n: "TOKEN")
 
@@ -32,21 +31,21 @@ def test_load_server_config_creates_default(tmp_path, monkeypatch):
 
 
 def test_load_server_config_reads_existing(tmp_path, monkeypatch):
-    path = tmp_path / "rgccd.yaml"
+    path = tmp_path / "errandd.yaml"
     path.write_text("server:\n  auth_token: existing\n")
     monkeypatch.setattr(config, "SERVER_CONFIG_PATH", path)
     assert config.load_server_config() == {"server": {"auth_token": "existing"}}
 
 
 def test_load_server_config_empty_yaml_returns_empty(tmp_path, monkeypatch):
-    path = tmp_path / "rgccd.yaml"
+    path = tmp_path / "errandd.yaml"
     path.write_text("")
     monkeypatch.setattr(config, "SERVER_CONFIG_PATH", path)
     assert config.load_server_config() == {}
 
 
 def test_load_client_config_creates_placeholder(tmp_path, monkeypatch):
-    path = tmp_path / "rgcc.yaml"
+    path = tmp_path / "errand.yaml"
     monkeypatch.setattr(config, "CLIENT_CONFIG_PATH", path)
     result = config.load_client_config()
     assert result["client"]["endpoint"] == "http://CHANGE_ME:4444"
@@ -57,7 +56,7 @@ def test_load_client_config_creates_placeholder(tmp_path, monkeypatch):
 
 
 def test_load_client_config_reads_existing(tmp_path, monkeypatch):
-    path = tmp_path / "rgcc.yaml"
+    path = tmp_path / "errand.yaml"
     path.write_text("client:\n  endpoint: http://localhost:4444\n  auth_token: x\n")
     monkeypatch.setattr(config, "CLIENT_CONFIG_PATH", path)
     assert config.load_client_config() == {

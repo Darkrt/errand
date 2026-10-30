@@ -5,10 +5,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
+from errand.client import cli
+from errand.core.manifest import BuildManifest
 from typer.testing import CliRunner
-
-from rgcc.client import cli
-from rgcc.core.manifest import BuildManifest
 
 runner = CliRunner()
 
@@ -492,7 +491,7 @@ def test_compile_normal_flow_with_mocks(tmp_path, monkeypatch):
     main = tmp_path / "main.cpp"
     main.write_text("int main(){}")
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "rgcc.yaml").write_text(
+    (tmp_path / "errand.yaml").write_text(
         "client:\n  endpoint: http://localhost:4444\n  auth_token: token\n"
     )
     response_archive = tmp_path / "response.tar.gz"

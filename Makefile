@@ -3,10 +3,10 @@
 
 PYTHON := python
 PIP := pip
-IMAGE_PREFIX := rgcc
+IMAGE_PREFIX := errand
 
 help:
-	@echo "RGCC - Remote GCC System"
+	@echo "Errand - Build anywhere"
 	@echo ""
 	@echo "Installation:"
 	@echo "  install           Install the unified package (-e ., requires a venv)"
@@ -40,28 +40,28 @@ install-dev: check-venv
 	$(PIP) install -e ".[dev]"
 
 dev-client:
-	rgcc compile sample/main.cpp --dry-run
+	errand compile sample/main.cpp --dry-run
 
 dev-server:
-	rgccd --host 127.0.0.1 --port 4444 --reload
+	errandd --host 127.0.0.1 --port 4444 --reload
 
 test:
 	pytest tests/ -v --tb=short
 
 lint:
-	$(PYTHON) -m ruff check rgcc/ tests/
-	$(PYTHON) -m black --check rgcc/ tests/
+	$(PYTHON) -m ruff check errand/ tests/
+	$(PYTHON) -m black --check errand/ tests/
 
 format:
-	$(PYTHON) -m ruff format rgcc/ tests/
-	$(PYTHON) -m ruff check --fix rgcc/ tests/
+	$(PYTHON) -m ruff format errand/ tests/
+	$(PYTHON) -m ruff check --fix errand/ tests/
 
 docker-build:
     docker build -f Dockerfile.server -t $(IMAGE_PREFIX)-server:latest .
 
 docker-run-server:
     docker run -p 4444:4444 \
-	-v $(CURDIR)/rgccd.yaml:/app/rgccd.yaml \
+	-v $(CURDIR)/errandd.yaml:/app/errandd.yaml \
         $(IMAGE_PREFIX)-server:latest
 
 clean:

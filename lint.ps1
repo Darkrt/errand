@@ -1,11 +1,11 @@
 # Run ruff checks and format
 Write-Host "Running Ruff Format..." -ForegroundColor Cyan
-ruff format rgcc tests
+ruff format errand tests
 
 Write-Host "Running Ruff Check..." -ForegroundColor Cyan
-ruff check rgcc tests --fix --show-fixes
+ruff check errand tests --fix --show-fixes
 
 Write-Host "Running MyPy..." -ForegroundColor Cyan
-mypy rgcc --ignore-missing-imports --strict
+mypy errand --ignore-missing-imports --strict
 
 Write-Host "Done!" -ForegroundColor Green

@@ -1,4 +1,4 @@
-from rgcc.client.cli import app
+from errand.client.cli import app
 
 if __name__ == "__main__":
     app()

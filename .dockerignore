@@ -46,7 +46,7 @@ test*_
 
 # Configs with secrets
 
-.rgcc/
+.errand/
 
 # Docs
 

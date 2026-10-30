@@ -31,10 +31,10 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: ruff
-        run: ruff check rgcc/ tests/
+        run: ruff check errand/ tests/
 
       - name: black --check
-        run: black --check rgcc/ tests/
+        run: black --check errand/ tests/
 
   typecheck:
     name: Type check (mypy)
@@ -55,7 +55,7 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: mypy
-        run: mypy rgcc/
+        run: mypy errand/
 
   test:
     name: Test (py${{ matrix.python-version }}, ${{ matrix.os }})
@@ -104,9 +104,9 @@ jobs:
         run: python -m build
 
       - name: Check for GCC/Clang/MinGW availability assumptions
-        # The server entrypoint (rgccd) assumes real compilers are on PATH;
-        # the client entrypoint (rgcc) must NOT require them. This guards
+        # The server entrypoint (errandd) assumes real compilers are on PATH;
+        # the client entrypoint (errand) must NOT require them. This guards
         # against accidentally coupling client startup to compiler presence.
         run: |
           pip install dist/*.whl
-          python -c "import rgcc.client.cli"
+          python -c "import errand.client.cli"

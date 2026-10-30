@@ -1,6 +1,5 @@
 import pytest
-
-from rgcc.core.crypto import (
+from errand.core.crypto import (
     compute_shared_key,
     decrypt_payload,
     derive_key,

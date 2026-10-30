@@ -2,8 +2,7 @@ import io
 import tarfile
 
 import pytest
-
-from rgcc.core import security
+from errand.core import security
 
 
 @pytest.mark.parametrize(

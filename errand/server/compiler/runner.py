@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from rgcc.core.manifest import BuildManifest
-from rgcc.core.platforms import ALLOWED_COMPILERS, PLATFORM_MAP
-from rgcc.core.security import filter_safe_flags
+from errand.core.manifest import BuildManifest
+from errand.core.platforms import ALLOWED_COMPILERS, PLATFORM_MAP
+from errand.core.security import filter_safe_flags
 
 logger = logging.getLogger("server.compiler")
 
@@ -94,7 +94,7 @@ def _build_command(
     if final_sysroot:
         sysroot_path = Path(final_sysroot)
         # Only add sysroot if it exists. This avoids breaking native builds on
-        # Windows when a Linux-style sysroot is configured in rgccd.yaml
+        # Windows when a Linux-style sysroot is configured in errandd.yaml
         if sysroot_path.exists():
             cmd.extend(["--sysroot", str(final_sysroot)])
         else:

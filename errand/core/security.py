@@ -2,7 +2,7 @@ import logging
 import tarfile
 from pathlib import Path
 
-logger = logging.getLogger("rgcc.security")
+logger = logging.getLogger("errand.security")
 
 # Dangerous compiler flags that could lead to RCE or sandbox escape.
 # -fplugin / -fplugin-arg: Loads arbitrary shared libraries.

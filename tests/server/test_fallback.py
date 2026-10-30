@@ -2,8 +2,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import pytest
-
-from rgcc.server.compiler.fallback import run_fallback_compilation
+from errand.server.compiler.fallback import run_fallback_compilation
 
 
 def test_c_compilation_command(tmp_path: Path):
@@ -11,7 +10,7 @@ def test_c_compilation_command(tmp_path: Path):
     out = tmp_path / "a.out"
     proc = Mock(returncode=0, stdout="ok", stderr="")
     with patch(
-        "rgcc.server.compiler.fallback.subprocess.run", return_value=proc
+        "errand.server.compiler.fallback.subprocess.run", return_value=proc
     ) as run:
         result = run_fallback_compilation(src, out)
     run.assert_called_once_with(
@@ -26,7 +25,7 @@ def test_cpp_compilation_command(tmp_path: Path):
     src = tmp_path / "main.cpp"
     out = tmp_path / "a.out"
     with patch(
-        "rgcc.server.compiler.fallback.subprocess.run",
+        "errand.server.compiler.fallback.subprocess.run",
         return_value=Mock(returncode=1, stdout="", stderr="bad"),
     ):
         result = run_fallback_compilation(src, out)
@@ -42,7 +41,8 @@ def test_unsupported_extension(tmp_path: Path):
 def test_subprocess_exception_returns_error_result(tmp_path: Path):
     src = tmp_path / "main.cpp"
     with patch(
-        "rgcc.server.compiler.fallback.subprocess.run", side_effect=RuntimeError("boom")
+        "errand.server.compiler.fallback.subprocess.run",
+        side_effect=RuntimeError("boom"),
     ):
         result = run_fallback_compilation(src, tmp_path / "a.out")
     assert result.returncode == -1

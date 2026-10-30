@@ -11,33 +11,32 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from errand.client.collect import collect_sources
+from errand.client.manifest import generate_build_manifest
+from errand.client.transport.api import ApiClient
+from errand.core.checksum import get_sha256
+from errand.core.config import load_client_config
+from errand.core.manifest import SOURCE_EXTENSIONS, BuildManifest
+from errand.core.platforms import PLATFORM_MAP
+from errand.core.security import safe_extract
 from rich.console import Console
 from rich.logging import RichHandler
 from rich.progress import Progress, SpinnerColumn, TextColumn
 
-from rgcc.client.collect import collect_sources
-from rgcc.client.manifest import generate_build_manifest
-from rgcc.client.transport.api import ApiClient
-from rgcc.core.checksum import get_sha256
-from rgcc.core.config import load_client_config
-from rgcc.core.manifest import SOURCE_EXTENSIONS, BuildManifest
-from rgcc.core.platforms import PLATFORM_MAP
-from rgcc.core.security import safe_extract
-
-app = typer.Typer(name="rgcc", help="Remote GCC Client")
+app = typer.Typer(name="Errand", help="Errand Client")
 console = Console()
 
 logging.basicConfig(
     level=logging.INFO, format="%(message)s", handlers=[RichHandler(console=console)]
 )
-logger = logging.getLogger("rgcc")
+logger = logging.getLogger("errand")
 
 
 def _version_callback(value: bool) -> None:
     if value:
-        from rgcc import __version__
+        from errand import __version__
 
-        console.print(f"rgcc [bold cyan]{__version__}[/bold cyan]")
+        console.print(f"errand [bold cyan]{__version__}[/bold cyan]")
         raise typer.Exit()
 
 
@@ -54,7 +53,7 @@ def callback(
         ),
     ] = None,
 ) -> None:
-    """RGCC - Remote GCC System."""
+    """Errand - Remote GCC System"""
 
 
 # ─── Smart Defaults ────────────────────────────────────────────────────────────
@@ -432,7 +431,7 @@ def compile(
         console.print(f"[bold red]Error:[/bold red] File {entry_point} not found.")
         raise typer.Exit(1)
 
-    console.print(f"Remote Compiler: Preparing [cyan]{entry_point.name}[/cyan]...")
+    console.print(f"Errand: Preparing [cyan]{entry_point.name}[/cyan]...")
 
     entry_point = entry_point.resolve()
     project_root = _resolve_project_root(entry_point)
@@ -492,7 +491,7 @@ def compile(
         _finalize_manifest(manifest, all_sources, project_root, entry_point)
 
         progress.add_task("Packing archive...", total=None)
-        work_dir = Path(tempfile.mkdtemp(prefix="rgcc_client_"))
+        work_dir = Path(tempfile.mkdtemp(prefix="errand_client_"))
         try:
             archive_path = _build_archive(work_dir, all_sources, project_root, manifest)
 
@@ -514,10 +513,10 @@ def compile(
                 or "PASTE_TOKEN" in str(api_token)
             ):
                 console.print(
-                    "\n[bold red]Error:[/bold red] Missing or invalid configuration in [cyan]rgcc.yaml[/cyan]."
+                    "\n[bold red]Error:[/bold red] Missing or invalid configuration in [cyan]errand.yaml[/cyan]."
                 )
                 console.print(
-                    "Please edit [cyan]rgcc.yaml[/cyan] and set your server [bold yellow]endpoint[/bold yellow] and [bold yellow]auth_token[/bold yellow]."
+                    "Please edit [cyan]errand.yaml[/cyan] and set your server [bold yellow]endpoint[/bold yellow] and [bold yellow]auth_token[/bold yellow]."
                 )
                 raise typer.Exit(1)
 
